@@ -12,6 +12,7 @@ class BrowserMode(str, Enum):
 
 
 class BrowserTarget(str, Enum):
+    EXTENSION = "extension"
     REGISTERED = "registered"
     MANAGED = "managed"
 

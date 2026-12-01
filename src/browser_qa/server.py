@@ -39,14 +39,10 @@ def browser_register_start(
     port: int = 9222,
     profile_identifier: Optional[str] = None,
     chrome_path: Optional[str] = None,
-    auto_launch: bool = True,
+    auto_launch: bool = False,
     auto_confirm: bool = True
 ) -> Dict[str, Any]:
-    """Starts the browser registration process for a personal Chrome profile, auto-launches Chrome, and connects.
-
-    Discovers Chrome installation dynamically and launches Chrome with CDP port visible on screen.
-    Never extracts passwords or credentials. Set auto_confirm=False if manual step-by-step confirmation is preferred.
-    """
+    """Reports extension-native browser connectivity. This MCP service never auto-launches Chrome."""
     return service.browser_register_start(
         display_name=display_name,
         cdp_url=cdp_url,
@@ -102,19 +98,16 @@ def browser_select_tab(tab_id: str, session_id: str = "default") -> Dict[str, An
 def session_create(
     session_id: str = "default",
     browser_mode: str = "headed",
-    browser_target: str = "managed",
+    browser_target: str = "extension",
     registration_id: Optional[str] = None,
     tab_id: Optional[str] = None,
     target_origin: Optional[str] = None,
     allowed_origins: Optional[List[str]] = None,
     profile_id: Optional[str] = None
 ) -> Dict[str, Any]:
-    """Initializes or attaches a browser session.
+    """Creates a session on the existing Chrome extension; it does not launch Playwright or Chrome.
 
-    Set browser_target='registered' to control an explicitly registered personal Chrome profile.
-    Set browser_target='managed' (default) to run an isolated Playwright-managed browser.
-    Set browser_mode='headed' if manual user authentication, Google SSO, or CAPTCHA is required.
-    Set target_origin and allowed_origins to restrict navigation scope (e.g. ['https://app.example.com']).
+    target_origin and allowed_origins restrict explicit browser_navigate calls.
     """
     return service.session_create(
         session_id=session_id,

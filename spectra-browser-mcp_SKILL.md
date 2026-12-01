@@ -1,18 +1,18 @@
 ---
 name: spectra-browser
 description: >-
-  World-Class Autonomous AI Playbook & Cognitive Reasoning Framework for SpectraBrowser MCP Suite (99 Tools).
-  100% Extension-Native live Chrome control, personal profile CDP discovery, human-like AI agent physics,
+  Operational guide for the SpectraBrowser MCP Suite (99 registered tools).
+  Existing Chrome extension control when connected, browser interaction, page inspection,
   smart chat scrolling, visual coordinate clicking, DevTools Inspect-and-Reload network lifecycle instrumentation,
   semantic vision first, pure in-memory ephemeral screenshots (0 disk bytes), high-resolution original image extraction,
   cross-MCP Supabase image hosting, autonomous continuous learning, and evidence-backed QA audit reporting.
 ---
 
-# 🌐 SpectraBrowser MCP: Autonomous Cognitive Agent Playbook (99 Tools — Bridge-Verified)
+# SpectraBrowser MCP: Operational Guide (99 registered tools)
 
-This skill provides **rigorous, code-verified operational instructions and dynamic cognitive reasoning frameworks** for any AI agent (**Open WebUI, Antigravity, Claude 3.7, GPT-4o, DeepSeek-R1/V3, Qwen, Llama 3.3**) to autonomously explore, interact with, extract media from, debug, and audit web applications using the **100% Extension-Native & CDP SpectraBrowser MCP Suite** (`spectra-browser-mcp` on Port 8002).
+This skill describes the registered MCP tools and their implemented behavior. Live page actions use the existing Spectra Chrome extension connection (`spectra-browser-mcp` on Port 8002); connection and page state determine which operations succeed.
 
-Every capability is built upon dynamic accessibility tree observation, live Chrome Extension control (`ws://127.0.0.1:8765/extension_ws`), personal browser profile registration, human-like interaction physics, zero-disk ephemeral vision, ultra-fast RapidOCR (ONNX), smart media canvas optimization, and full Chrome DevTools Protocol network telemetry—**no hardcoded selectors, no bot-like abrupt movements, and no isolated browser popups**.
+The service includes accessibility-oriented page inspection, extension-backed Chrome control, screenshots, OCR, media helpers, and browser telemetry. It does not launch Chrome or create managed Playwright sessions. Some tools are local state helpers and do not require a connected browser.
 
 ---
 
@@ -51,19 +51,19 @@ $$\text{Emergent Automation Pattern} = \text{Seed}_i \xrightarrow{\text{Observat
 
 #### 🔮 6 Exemplar Emergent Combinations (Generated on the Fly):
 
-1. **Zero-Failure Form Submission with Self-Healing Loop ($1 \rightarrow 3 \rightarrow 2 \rightarrow [3_{\text{retry}}] \rightarrow 4$)**:
+1. **Form interaction with verification ($1 \rightarrow 3 \rightarrow 2 \rightarrow 4$)**:
    - `page_inspect()` (Capture fresh `observation_id` & `@ref` IDs)
    - `browser_type(target="@name", text="...")` + `browser_click(target="@submit")`
    - `browser_wait_idle(timeout_ms=8000)` + `network_summary()`
    - *If Stale/Blocked*: Trigger `element_fingerprint()` ➔ `relocate_element()` ➔ `browser_click_fallback(["@submit", "text:Confirm"])`
-   - *Result*: Record successful mutation into `action_timeline` with 0% false failures.
+   - *Result*: Check the returned action result and resulting page state; retries can still fail or produce an ambiguous outcome.
 
 2. **Infinite-Scroll Data & Media Harvester ($1 \rightarrow 3 \rightarrow 1 \rightarrow 4$)**:
    - `page_understand()` (Detect main grid container and layout zones)
    - `browser_scroll_harvest(target_count=50, max_scrolls=10)`
    - `extract_table()` OR `browser_extract_images(auto_optimize_platform="INSTAGRAM")`
    - `session_memory_set(key="harvested_dataset", value=...)`
-   - *Result*: Completely harvest pagination/infinite feeds without writing junk files to disk.
+   - *Result*: Collect visible items reached by the configured scroll attempts; pagination, lazy loading, and site limits may leave results incomplete.
 
 3. **Flaky Flow Detector & Automated Test Case Exporter ($4 \rightarrow 1 \rightarrow 3 \rightarrow 2 \rightarrow 4$)**:
    - `test_start_recording(name="checkout_flow")`
@@ -76,7 +76,7 @@ $$\text{Emergent Automation Pattern} = \text{Seed}_i \xrightarrow{\text{Observat
    - `page_inspect()` (Detects button text: "Delete Database", "Confirm Payment", or "Purge")
    - Safety Intercept: Call `session_ask_human(question="Confirm deletion of record?", options=["Proceed", "Cancel"])`
    - If confirmed: Execute `browser_click(confirm_destructive=True)`
-   - Call `qa_report(format_type="markdown")` to log permanent forensic proof of human authorization.
+   - Continue only after explicit user authorization. `session_ask_human` is a prompt helper; it does not enforce approval for subsequent actions or create permanent proof by itself.
 
 5. **ProseMirror / React Shadow-DOM Editor Bypass ($1 \rightarrow 3_{\text{script}} \rightarrow 2 \rightarrow 1_{\text{vision}}$)**:
    - When rich text editors (ChatGPT, Notion, Jira) block synthetic keystrokes:
@@ -139,18 +139,18 @@ Whenever an AI Agent attempts any SpectraBrowser action and the Chrome Extension
 
 ## 🌟 Core Operating Principles (Zero-Hardcoding, Zero-Disk & Human-Like Manifesto)
 
-1. **100% Extension-Native (Your Personal Logged-In Chrome)**:
+1. **Existing Chrome extension connection**:
    * ❌ **NEVER** launch isolated blank Playwright browsers or spawn headless sandbox windows when user data is needed.
-   * ✅ **ALWAYS** control the user's live Chrome browser directly via the Spectra Chrome Extension Bridge (`ws://127.0.0.1:8765/extension_ws`) or registered CDP profile.
+   * ✅ When `extension_status()` reports connected, browser actions use the attached Chrome extension bridge (`ws://127.0.0.1:8765/extension_ws`). If disconnected, connect the extension before live browser actions; this MCP does not launch Chrome or attach a CDP profile.
 
 2. **Semantic Vision First & Pure In-Memory Ephemeral Vision (Zero Disk Usage)**:
    * ⚡ **Primary (Default): Semantic Vision (`page_inspect`)**:
      - For 95% of tasks (buttons, forms, links, navigation), ALWAYS call `page_inspect()` first.
-     - Returns lightweight JSON accessibility tree with `@1`, `@2` references in ~5ms. **0 Disk Bytes Used!**
+     - Returns page observation data with references where supported. Response time and available fields depend on the page and connection.
    * 🖼️ **Secondary: Pure In-Memory Ephemeral Screenshot (`browser_screenshot(save_to_disk=False)`)**:
      - When visual layout confirmation is needed, inspect base64 data URI directly in memory.
    * 🔍 **Dual Vision Fallback (When in Ambiguity)**:
-     - Combine `page_inspect()` AND `browser_screenshot()` simultaneously to resolve coordinates and elements with 100% confidence.
+     - Use both observations when helpful; screenshots and element observations can still be incomplete or ambiguous.
 
 3. **Human-Like Interaction Physics (No Bot-Type Movement)**:
    * 🖱️ **Natural Clicking (`browser_click`)**: Hovers first (`pointerover` → `mouseover` → `pointermove`), adds human jitter coordinates (±1–3px from center), realistic press delay (40ms–70ms), and release.
@@ -170,18 +170,18 @@ Whenever an AI Agent attempts any SpectraBrowser action and the Chrome Extension
 
 ## 🛠️ Complete 99-Tool Reference Specification (All 15 Operational Groups)
 
-### Group 0: Chrome Extension Bridge & Profile Registration (8 Tools)
+### Group 0: Chrome Extension Bridge (8 Tools)
 1. **`extension_status()`**: Checks if Spectra Chrome Extension is connected via WebSocket (`ws://127.0.0.1:8765/extension_ws`).
-2. **`browser_register_start(display_name="Personal Chrome", port=9222, ...)`**: Auto-discovers Chrome profile, starts CDP port, attaches debugging.
-3. **`browser_register_status(registration_id=None)`**: Checks registration health and profile metadata without leaking credentials.
-4. **`browser_register_confirm(registration_id)`**: Confirms browser registration after user approval.
-5. **`browser_register_revoke(registration_id)`**: Revokes browser registration and detaches automation.
-6. **`browser_register_list()`**: Lists all registered browser profiles.
+2. **`browser_register_start(...)`**: Reports extension connectivity; it never launches Chrome or starts a CDP listener.
+3. **`browser_register_status(registration_id=None)`**: Reports the single extension registration state; state is held in service memory.
+4. **`browser_register_confirm(registration_id)`**: Confirms only when the extension is currently connected.
+5. **`browser_register_revoke(registration_id)`**: Marks the extension registration revoked and attempts to detach its active tab when connected.
+6. **`browser_register_list()`**: Lists the single extension registration entry.
 7. **`browser_tabs(session_id="default")`**: Lists all open tabs in user's Chrome with tab ID, title, and current URL.
-8. **`browser_select_tab(tab_id, session_id="default")`**: Switches focus to designated tab (pass `tab_id` as **STRING**) and attaches DevTools debugger.
+8. **`browser_select_tab(tab_id, session_id="default")`**: Selects a tab through the extension bridge (pass `tab_id` as a string).
 
 ### Group 1: Session Lifecycle & Human-in-the-Loop (7 Tools)
-9. **`session_create(session_id="default", browser_mode="headed", browser_target="managed", ...)`**: Initializes or attaches browser session.
+9. **`session_create(session_id="default", browser_mode="headed", browser_target="extension", ...)`**: Creates a session for the existing extension connection. Managed, registered-CDP, and headless targets are unsupported.
 10. **`session_status(session_id="default")`**: Returns active session URL, state, origin compliance, and telemetry count.
 11. **`session_pause(session_id="default", reason="User authentication required")`**: Pauses for 2FA / CAPTCHA handoff.
 12. **`session_ask_human(question, options=None, context_summary=None, session_id="default")`**: Prompts user for interactive decision.
@@ -315,11 +315,11 @@ POST /browser_tabs  {}
 POST /browser_select_tab {"tab_id":"148775211","session_id":"default"}  // NOTE: tab_id MUST be a string!
 
 // Session
-POST /session_create {"session_id":"default","browser_mode":"headed","browser_target":"managed"}
+POST /session_create {"session_id":"default","browser_mode":"headed","browser_target":"extension"}
 POST /session_status {"session_id":"default"}
 
 // Navigation + Wait
-POST /browser_navigate {"url":"https://example.com/path","session_id":"default"}
+POST /browser_navigate {"url":"https://your-site.example/path","session_id":"default"}
 POST /browser_reload   {"ignore_cache":true,"session_id":"default"}
 POST /browser_wait_idle {"timeout_ms":8000,"session_id":"default"}
 POST /browser_wait      {"ms":2500,"session_id":"default"}
@@ -369,35 +369,30 @@ POST /browser_ocr {"session_id":"default"}
 
 ---
 
-## 🤝 Decoupled Agentic Symbiosis: Spectra-Browser + Infinity-Scraper MCP
+## InfinityScrape and Spectra fallback
 
-> **Core Agent Directive (Zero Hardcoded Coupling):**
-> SpectraBrowser and InfinityScrape are **100% decoupled, independent MCP servers**. Neither server hardcodes calls to the other.
-> **The AI AGENT is the Brain & Sole Orchestrator:**
-> 1. **Default High Speed:** The AI Agent runs high-speed research, search, sitemaps, and bulk scraping using **InfinityScrape** (<150ms per page, 33 tools).
-> 2. **Signal Detection:** If InfinityScrape encounters an interactive anti-bot wall (Cloudflare Turnstile, Reddit "Prove your humanity", or 403 challenge), it returns an explicit **Anti-Bot Advisory Signal** (`requires_browser_escalation: true`).
-> 3. **Agent-Driven Escalation:** The **AI Agent** reads this signal and autonomously decides to shift that single blocked target to **SpectraBrowser** (`browser_navigate(url=...)`, followed by `page_understand()` or `page_inspect()`).
-> 4. **Bypass & Resume:** SpectraBrowser accesses the URL via the user's real human Chrome context. The AI Agent ingests the rendered markdown and immediately resumes high-speed bulk operations with InfinityScrape!
+> `scrape_flexible` in InfinityScrape implements a conditional fallback chain: HTTP extraction first, then the already-connected Spectra extension when the HTTP result is blocked or too thin, then managed Playwright only when Spectra is not connected. When the extension is connected, Infinity does not launch another browser. The fallback is configurable and can fail; it does not promise challenge bypass.
+> Use Spectra directly when the user asks to inspect or interact with the already-open Chrome tab. Use InfinityScrape for independent HTTP extraction, search, documents, and batch work.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│             DECOUPLED AGENTIC WATERFALL ARCHITECTURE                   │
+│             CONDITIONAL EXTRACTION FALLBACK                            │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
-                               [AI AGENT]
-                         (The Brain & Decision Maker)
-                                    │
-         ┌──────────────────────────┴──────────────────────────┐
-         ▼                                                     ▼
-┌─────────────────────────────────┐           ┌─────────────────────────────────┐
-│     INFINITY SCRAPER (MCP)      │           │      SPECTRA BROWSER (MCP)      │
-│ • Ultra-Fast TLS Engine (<150ms)│           │ • Live Chrome Extension / CDP   │
-│ • 33 Tools: OSINT, Search, Docs │           │ • 99 Tools: DOM & Visual QA     │
-│ • Fast, Lightweight (20MB RAM)  │           │ • Human Cookies & GPU Canvas    │
-└────────────────┬────────────────┘           └────────────────┬────────────────┘
-                 │                                             ▲
-                 │ (If Anti-Bot Challenge Signal Raised)       │
-                 └────────────► [AI AGENT SHIFTS] ─────────────┘
+       ┌──────────────────────────────────┐
+       │ InfinityScrape: scrape_flexible  │
+       └─────────────────┬────────────────┘
+                         ▼
+              HTTP result sufficient?
+                 │ yes         │ no / thin / blocked
+                 ▼             ▼
+             Return       Is Spectra extension connected?
+                              │ yes          │ no
+                              ▼              ▼
+                      Read existing tab   Playwright fallback
+                              └──────┬───────┘
+                                     ▼
+                              Return attempts/result
 ```
 
 ### 🔬 Honest Reality Check: 5 Remaining Bottlenecks (Zero Cheating)
@@ -408,18 +403,18 @@ Web scraping is an ongoing cat-and-mouse dynamic. No architecture in the world i
    - *Mitigation*: Supply rotating residential or 4G/5G mobile proxies to `proxy` in InfinityScrape or launch SpectraBrowser with `--proxy-server`.
 
 2. **Hard Interactive Visual Puzzles (Human Interaction Bottleneck):**
-   - *Reality*: Cloudflare Managed Challenges pass automatically in real Chrome. However, complex 3D rotating animal puzzles, sliding jigsaws, or hCaptcha image grids cannot be solved by simple headless scripts.
-   - *Mitigation*: SpectraBrowser uses `page_screenshot` for visual inspection, or triggers `session_ask_human` to allow the user to click the puzzle once in their open Chrome tab while retaining automated control.
+   - *Reality*: A challenge can still block either engine, including in a real Chrome session.
+   - *Mitigation*: Inspect the page with Spectra and ask the user to complete any challenge themselves when needed.
 
 3. **Memory & Concurrency Scaling (Resource Bottleneck):**
-   - *Reality*: InfinityScrape can scrape 100 pages concurrently with 25MB RAM. SpectraBrowser runs full Chrome processes requiring 200MB–400MB RAM per tab.
+   - *Reality*: Resource use varies with concurrency, page size, and browser state; no fixed throughput or memory figure is guaranteed.
    - *Rule*: Never crawl bulk sitemaps or batch scrape with SpectraBrowser. Always use InfinityScrape for volume (Tiers 1-2) and escalate ONLY challenging URLs to SpectraBrowser (Tier 3).
 
 4. **Session Invalidation & 2FA Expiry (State Bottleneck):**
    - *Reality*: Gated platforms (LinkedIn, Twitter, banking portals) invalidate session cookies on a regular schedule or after unusual navigation velocity.
-   - *Mitigation*: SpectraBrowser connects to the user's live profile (`browser_register_start`) so that whenever the user logs in once, the agent inherits all active cookies without storing raw passwords.
+   - *Mitigation*: SpectraBrowser uses whichever tabs and signed-in state are available through the connected Chrome extension. `browser_register_start` does not discover profiles or launch Chrome.
 
 5. **Advanced Telemetry & Behavioral Cadence (Heuristic Bottleneck):**
    - *Reality*: Datadome and Akamai Bot Manager measure micro-jitters in mouse trajectories and keystroke interval distributions.
-   - *Mitigation*: SpectraBrowser implements human-cadence physics (Bezier mouse curves, randomized typing delays, DevTools CDP synthetic events) rather than raw DOM `.click()` mutations.
+   - *Mitigation*: Browser interaction helpers send actions through the extension. Their behavior does not guarantee that anti-bot systems will accept an action.
 

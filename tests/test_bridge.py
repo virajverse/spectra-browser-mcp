@@ -9,6 +9,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 sys.path.insert(0, str(PROJECT_DIR / "src"))
 
 from openapi_bridge import app
+import browser_qa.server as mcp_server
 
 client = TestClient(app)
 
@@ -29,7 +30,8 @@ def test_bridge_root():
 def test_session_create_tool_endpoint():
     payload = {
         "session_id": "api_test",
-        "browser_mode": "headless"
+        "browser_mode": "headed",
+        "browser_target": "extension"
     }
     response = client.post("/session_create", json=payload)
     if response.status_code != 200:
@@ -37,13 +39,23 @@ def test_session_create_tool_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data["session_id"] == "api_test"
+    assert data["browser_target"] == "extension_bridge"
+    assert data["success"] is True
     print("Direct invocation of /session_create via OpenAPI bridge passed! [PASSED]")
 
     # Cleanup
     client.post("/session_close", json={"session_id": "api_test"})
 
 
-def test_registration_endpoints_via_bridge():
+def test_registration_endpoints_via_bridge(monkeypatch):
+    class FakeConnectedBridge:
+        def is_connected(self):
+            return True
+
+        def detach_tab(self):
+            return {"detached": True}
+
+    monkeypatch.setattr(mcp_server.service, "extension_bridge", FakeConnectedBridge())
     # 1. Start registration
     start_payload = {
         "display_name": "OpenAPI Bridge Chrome",

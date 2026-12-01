@@ -72,6 +72,8 @@ class BrowserController:
         profile_id: Optional[str] = None
     ) -> SessionConfig:
         """Starts or attaches an isolated managed or registered personal browser session."""
+        if browser_target == BrowserTarget.EXTENSION:
+            raise ValueError("Extension sessions are controlled by the Spectra WebSocket bridge, not BrowserController.")
         config = self.session_mgr.create_session(
             session_id=session_id,
             browser_mode=browser_mode,

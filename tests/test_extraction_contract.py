@@ -106,3 +106,55 @@ def test_page_observer_reports_large_text_truncation_without_browser():
     assert observation.visible_text_summary == "Visible content"
     assert observation.visible_text_length == 120000
     assert observation.visible_text_truncated is True
+
+
+def test_session_creation_uses_extension_and_enforces_navigation_scope(monkeypatch):
+    service = BrowserQAService()
+    calls = []
+
+    class FakeConnectedBridge:
+        def is_connected(self):
+            return True
+
+        def navigate(self, url):
+            calls.append(url)
+            return {"url": url}
+
+    monkeypatch.setattr(service, "extension_bridge", FakeConnectedBridge())
+    created = service.session_create(
+        session_id="scope-audit",
+        browser_target="extension",
+        target_origin="https://allowed.example/path",
+        allowed_origins=["other.example"],
+    )
+
+    assert created["success"] is True
+    assert created["browser_target"] == "extension_bridge"
+    assert created["allowed_origins"] == ["https://allowed.example", "https://other.example"]
+
+    denied = service.browser_navigate("https://outside.example/", "scope-audit")
+    assert denied["success"] is False
+    assert denied["blocked"] is True
+    assert calls == []
+
+    allowed = service.browser_navigate("https://other.example/path", "scope-audit")
+    assert allowed["success"] is True
+    assert calls == ["https://other.example/path"]
+
+
+def test_session_create_rejects_managed_and_invalid_targets():
+    service = BrowserQAService()
+
+    managed = service.session_create(session_id="managed-rejected", browser_target="managed")
+    headless = service.session_create(session_id="headless-rejected", browser_mode="headless")
+    invalid = service.session_create(
+        session_id="invalid-origin",
+        target_origin="javascript:alert(1)",
+    )
+
+    assert managed["success"] is False
+    assert "not wired" in managed["error"]
+    assert headless["success"] is False
+    assert "headless mode is unsupported" in headless["error"]
+    assert invalid["success"] is False
+    assert "Invalid session configuration" in invalid["error"]

@@ -34,10 +34,16 @@ class SessionManager:
         """Creates or reconfigures a session."""
         normalized_allowed = []
         if target_origin:
-            normalized_allowed.append(self.get_origin(target_origin))
+            normalized = self.get_origin(target_origin)
+            if not normalized:
+                raise ValueError(f"Invalid target_origin: {target_origin}")
+            normalized_allowed.append(normalized)
         if allowed_origins:
             for origin in allowed_origins:
-                normalized_allowed.append(self.get_origin(origin))
+                normalized = self.get_origin(origin)
+                if not normalized:
+                    raise ValueError(f"Invalid allowed origin: {origin}")
+                normalized_allowed.append(normalized)
 
         config = SessionConfig(
             session_id=session_id,
@@ -46,7 +52,7 @@ class SessionManager:
             registration_id=registration_id,
             tab_id=tab_id,
             target_origin=self.get_origin(target_origin) if target_origin else None,
-            allowed_origins=list(set(normalized_allowed)),
+            allowed_origins=sorted(set(normalized_allowed)),
             profile_id=profile_id,
             viewport_width=viewport_width,
             viewport_height=viewport_height
@@ -97,6 +103,14 @@ class SessionManager:
             # Maybe passed as example.com or http://example.com
             if "://" not in url_or_origin:
                 parsed = urlparse(f"https://{url_or_origin}")
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+            return ""
+        if parsed.username is not None or parsed.password is not None:
+            return ""
+        try:
+            parsed.port
+        except ValueError:
+            return ""
         return f"{parsed.scheme}://{parsed.netloc}".lower().rstrip("/")
 
     def validate_navigation(self, session_id: str, url: str) -> Tuple[bool, str]:
@@ -107,7 +121,7 @@ class SessionManager:
 
         dest_origin = self.get_origin(url)
         if not dest_origin:
-            return True, ""
+            return False, f"Scope Guard: Invalid navigation URL '{url}'."
 
         if dest_origin in config.allowed_origins:
             return True, ""

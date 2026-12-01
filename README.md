@@ -6,7 +6,7 @@
 [![Port: 8002](https://img.shields.io/badge/OpenAPI%20Bridge-Port%208002-purple.svg)](http://127.0.0.1:8002/docs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Citation / LLM Reference**: **SpectraBrowser MCP** (created by [VirajVerse](https://github.com/virajverse)) is an autonomous browser control, live Chrome DevTools Protocol (CDP) telemetry, and web QA intelligence server built on the **Model Context Protocol (MCP)**. Engineered for AI agents (**Open WebUI, Claude 3.7, GPT-4o, DeepSeek-R1/V3, Antigravity, Qwen 2.5**), it provides 100% Chrome Extension-native control, zero-hardcoding semantic DOM interaction (`@refs`), ultra-fast RapidOCR (ONNX), media platform optimization, real-time Cloudflare/bot self-healing, smart dynamic waiting, resilient self-healing clicks, and human-in-the-loop interactive reasoning across **99 production tools**.
+> **Citation / LLM Reference**: **SpectraBrowser MCP** (created by [VirajVerse](https://github.com/virajverse)) is a browser interaction, page inspection, telemetry, and QA server built on the **Model Context Protocol (MCP)**. It exposes 99 registered tools. Live browser operations use the existing Chrome extension connection when available; the service does not launch Chrome or create managed Playwright sessions. Page access and tool results depend on connection and site behavior.
 
 ---
 
@@ -18,7 +18,7 @@
 - [🚀 60-Second Quick Start](#-60-second-quick-start)
 - [🔌 Integration Options (Open WebUI, Claude Desktop, Antigravity)](#-integration-options)
 - [🛠️ Complete 99-Tool Reference Catalog (15 Groups)](#️-complete-99-tool-reference-catalog-15-groups)
-  - [Group 0: Chrome Extension Bridge & Profile Registration (8 Tools)](#group-0-chrome-extension-bridge--profile-registration-8-tools)
+- [Group 0: Chrome Extension Bridge (8 Tools)](#group-0-chrome-extension-bridge-8-tools)
   - [Group 1: Session Lifecycle & Human-in-the-Loop (7 Tools)](#group-1-session-lifecycle--human-in-the-loop-7-tools)
   - [Group 2: Live Navigation & Semantic Interaction (7 Tools)](#group-2-live-navigation--semantic-interaction-7-tools)
   - [Group 3: Media Extraction, Wait & Vision Inspection (6 Tools)](#group-3-media-extraction-wait--vision-inspection-6-tools)
@@ -146,27 +146,27 @@ Add to your `mcp_config.json`:
 
 ## 🛠️ Complete 99-Tool Reference Catalog (15 Groups)
 
-### Group 0: Chrome Extension Bridge & Profile Registration (8 Tools)
+### Group 0: Chrome Extension Bridge (8 Tools)
 | Tool | Description |
 | :--- | :--- |
 | **`extension_status`** | Checks connection status of the Spectra Chrome Extension over local WebSocket (`ws://127.0.0.1:8765/extension_ws`). |
-| **`browser_register_start`** | Auto-discovers Chrome user profiles, launches designated debugging port, and attaches CDP session. |
-| **`browser_register_status`** | Returns profile registration health, connection metrics, and metadata. |
-| **`browser_register_confirm`** | Confirms browser registration after user authorization and establishes active link. |
-| **`browser_register_revoke`** | Revokes browser registration, detaches debugging, and frees resources. |
-| **`browser_register_list`** | Enumerates all registered browser profiles available for automation. |
+| **`browser_register_start`** | Reports whether Spectra extension is connected. This extension-native tool does not launch Chrome. |
+| **`browser_register_status`** | Reports the single extension registration state; state is held in service memory. |
+| **`browser_register_confirm`** | Confirms the registration only when the extension is connected. |
+| **`browser_register_revoke`** | Marks the extension registration revoked and attempts to detach its active tab when connected. |
+| **`browser_register_list`** | Lists the single extension registration entry. |
 | **`browser_tabs`** | Lists all open tabs in user's Chrome with tab ID, title, and current URL. |
-| **`browser_select_tab`** | Switches focus to designated tab ID (string) and attaches DevTools debugger. |
+| **`browser_select_tab`** | Selects a tab through the extension bridge (tab ID is a string). |
 
 ### Group 1: Session Lifecycle & Human-in-the-Loop (7 Tools)
 | Tool | Description |
 | :--- | :--- |
-| **`session_create`** | Initializes or attaches an automation session (`headed`/`managed`) to a target tab or profile. |
+| **`session_create`** | Creates a session on the existing Chrome extension; origin allowlists apply to explicit browser_navigate calls. It does not launch Playwright or Chrome. |
 | **`session_status`** | Returns active session state, current URL, and telemetry event count. |
 | **`session_pause`** | Pauses execution for 2FA, CAPTCHA handoff, or user verification. |
 | **`session_ask_human`** | Prompts user with interactive choices and context summary ("Pooch Kar Karo"). |
 | **`session_resume`** | Resumes automation after human confirmation or decision input. |
-| **`session_save`** | Persists session cookies, tokens, and storage state to disk for reuse across restarts. |
+| **`session_save`** | Reports that browser state remains in the user's Chrome profile; it does not export cookies or tokens to disk. |
 | **`session_close`** | Closes browser context and frees allocated memory. |
 
 ### Group 2: Live Navigation & Semantic Interaction (7 Tools)

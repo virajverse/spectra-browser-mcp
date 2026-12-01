@@ -18,6 +18,7 @@ from datetime import datetime
 
 
 from browser_qa.browser.extension_bridge import ExtensionBridge
+from browser_qa.browser.session import SessionManager
 from browser_qa.collectors.lifecycle import EventBus
 from browser_qa.config import SCREENSHOTS_DIR
 from browser_qa.models.action import ActionType
@@ -146,6 +147,8 @@ class BrowserQAService:
         self._failed_targets: Dict[str, List[FailedTarget]] = {}  # session_id -> List[FailedTarget]
         self._test_cases: Dict[str, TestCase] = {}  # test_name -> TestCase
         self._recording_test_case: Optional[str] = None
+        self.session_mgr = SessionManager()
+        self._registration_state: Optional[str] = None
 
         # Extension Bridge for direct live Chrome tab control without restarts
         self.extension_bridge = ExtensionBridge(self.storage)
@@ -193,50 +196,74 @@ class BrowserQAService:
         port: int = 9222,
         profile_identifier: Optional[str] = None,
         chrome_path: Optional[str] = None,
-        auto_launch: bool = True,
+        auto_launch: bool = False,
         auto_confirm: bool = True
     ) -> Dict[str, Any]:
-        """Extension-native registration confirmation."""
+        """Reports the extension-native connection; this path never launches Chrome."""
         connected = self.extension_bridge.is_connected()
+        self._registration_state = "connected" if connected else "waiting_for_extension"
         return {
             "registration_id": "reg_personal_chrome",
             "status": "connected" if connected else "waiting_for_extension",
             "display_name": display_name,
             "mode": "extension_bridge",
             "extension_connected": connected,
+            "auto_launch_requested": auto_launch,
+            "auto_launched": False,
             "instructions": (
                 "SpectraBrowser is operating in 100% Extension-Native mode. No separate browser launch required."
                 if connected else
-                "Please enable SpectraBrowser MCP Bridge in chrome://extensions to connect."
+                "Please enable SpectraBrowser MCP Bridge in chrome://extensions to connect. This path does not launch Chrome."
             )
         }
 
     def browser_register_confirm(self, registration_id: str) -> Dict[str, Any]:
+        if registration_id != "reg_personal_chrome":
+            return {"registration_id": registration_id, "status": "not_found", "success": False, "message": "Unknown extension registration."}
+        connected = self.extension_bridge.is_connected()
+        self._registration_state = "connected" if connected else "waiting_for_extension"
         return {
             "registration_id": registration_id,
-            "status": "connected",
-            "message": "Chrome Extension is actively controlling your personal browser tabs."
+            "status": "connected" if connected else "waiting_for_extension",
+            "success": connected,
+            "extension_connected": connected,
+            "message": "Chrome Extension is connected and ready." if connected else "Cannot confirm registration while the Chrome extension is disconnected."
         }
 
     def browser_register_status(self, registration_id: Optional[str] = None) -> Dict[str, Any]:
+        resolved_id = registration_id or "reg_personal_chrome"
+        if resolved_id != "reg_personal_chrome":
+            return {"registration_id": resolved_id, "status": "not_found", "mode": "extension_native", "extension_connected": self.extension_bridge.is_connected()}
         connected = self.extension_bridge.is_connected()
+        state = self._registration_state or ("connected" if connected else "disconnected")
         return {
-            "registration_id": registration_id or "reg_personal_chrome",
-            "status": "connected" if connected else "disconnected",
+            "registration_id": resolved_id,
+            "status": "revoked" if state == "revoked" else ("connected" if connected else state),
             "mode": "extension_native",
             "extension_connected": connected
         }
 
     def browser_register_revoke(self, registration_id: str) -> Dict[str, Any]:
-        return {"registration_id": registration_id, "status": "revoked", "success": True}
+        if registration_id != "reg_personal_chrome":
+            return {"registration_id": registration_id, "status": "not_found", "success": False, "message": "Unknown extension registration."}
+        if not self.extension_bridge.is_connected():
+            self._registration_state = "revoked"
+            return {"registration_id": registration_id, "status": "revoked", "success": True, "details": None}
+        try:
+            details = self.extension_bridge.detach_tab()
+        except Exception as exc:
+            return {"registration_id": registration_id, "status": "error", "success": False, "message": f"Could not detach the active tab: {exc}"}
+        self._registration_state = "revoked"
+        return {"registration_id": registration_id, "status": "revoked", "success": True, "details": details}
 
 
     def browser_register_list(self) -> List[Dict[str, Any]]:
         connected = self.extension_bridge.is_connected()
+        state = self._registration_state or ("connected" if connected else "disconnected")
         return [{
             "registration_id": "reg_personal_chrome",
             "display_name": "Personal Chrome (Extension Bridge)",
-            "status": "connected" if connected else "disconnected",
+            "status": "revoked" if state == "revoked" else ("connected" if connected else state),
             "mode": "extension_native"
         }]
 
@@ -267,16 +294,48 @@ class BrowserQAService:
         allowed_origins: Optional[List[str]] = None,
         profile_id: Optional[str] = None
     ) -> Dict[str, Any]:
-        self._session_states[session_id] = "active"
-        self._created_at[session_id] = time.time()
+        if str(browser_target).lower() not in {"extension", "extension_bridge"}:
+            return {"success": False, "session_id": session_id, "error": "This MCP service supports the connected Chrome extension only. Managed and registered Playwright sessions are not wired into this service."}
+        if str(browser_mode).lower() not in {"headed", "extension", "extension_native"}:
+            return {"success": False, "session_id": session_id, "error": "The extension controls the existing headed Chrome session; headless mode is unsupported here."}
+        if tab_id is not None and not str(tab_id).isdigit():
+            return {"success": False, "session_id": session_id, "error": "tab_id must be a numeric Chrome tab id."}
+        try:
+            config = self.session_mgr.create_session(
+                session_id=session_id,
+                browser_mode=BrowserMode.HEADED,
+                browser_target=BrowserTarget.EXTENSION,
+                registration_id=registration_id,
+                tab_id=tab_id,
+                target_origin=target_origin,
+                allowed_origins=allowed_origins,
+                profile_id=profile_id,
+            )
+        except Exception as exc:
+            return {"success": False, "session_id": session_id, "error": f"Invalid session configuration: {exc}"}
         connected = self.extension_bridge.is_connected()
+        attached_tab = None
+        if connected and tab_id is not None:
+            try:
+                attached_tab = self.extension_bridge.attach_tab(int(tab_id))
+            except Exception as exc:
+                self.session_mgr.close_session(session_id)
+                return {"success": False, "session_id": session_id, "error": f"Could not attach to tab {tab_id}: {exc}"}
+        state = "active" if connected else "waiting_for_extension"
+        self._session_states[session_id] = state
+        self._created_at[session_id] = time.time()
         return {
+            "success": True,
             "session_id": session_id,
-            "state": "active" if connected else "waiting_for_extension",
+            "state": state,
             "browser_mode": "headed",
             "browser_target": "extension_bridge",
             "extension_connected": connected,
-            "message": "Session initialized directly in user's personal Chrome via Extension Bridge."
+            "target_origin": config.target_origin,
+            "allowed_origins": config.allowed_origins,
+            "tab_id": tab_id,
+            "attached_tab": attached_tab,
+            "message": "Session uses the existing Chrome extension connection; it does not launch another browser."
         }
 
     def session_status(self, session_id: str = "default") -> Dict[str, Any]:
@@ -358,6 +417,7 @@ class BrowserQAService:
 
     def session_close(self, session_id: str = "default") -> Dict[str, Any]:
         self._session_states[session_id] = "closed"
+        self.session_mgr.close_session(session_id)
         return {"session_id": session_id, "state": "closed"}
 
     # ==========================================
@@ -367,6 +427,10 @@ class BrowserQAService:
     def browser_navigate(self, url: str, session_id: str = "default") -> Dict[str, Any]:
         """Navigates active Chrome tab directly."""
         started = time.time()
+        allowed, scope_error = self.session_mgr.validate_navigation(session_id, url)
+        if not allowed:
+            self._record_action(session_id, "navigate", url, {}, False, scope_error, round((time.time() - started) * 1000, 1))
+            return {"success": False, "error": scope_error, "blocked": True}
         self._require_extension()
         try:
             res = self.extension_bridge.navigate(url)
@@ -2091,11 +2155,25 @@ class BrowserQAService:
         if not fields:
             return {"success": False, "error": "fields dict is required"}
         result: Dict[str, Any] = {}
+        missing_fields: List[str] = []
         for field_name, desc in fields.items():
             found = self.find_element(str(desc), session_id, limit=3)
             cands = found.get("candidates", []) if found.get("success") else []
-            result[field_name] = cands[0].get("name", "") if cands else None
-        return {"success": True, "session_id": session_id, "data": result}
+            value = cands[0].get("name") if cands else None
+            if value is None or (isinstance(value, str) and not value.strip()):
+                value = None
+            result[field_name] = value
+            if value is None:
+                missing_fields.append(field_name)
+        matched_fields = [name for name in fields if name not in missing_fields]
+        return {
+            "success": bool(matched_fields),
+            "partial": bool(matched_fields and missing_fields),
+            "session_id": session_id,
+            "data": result,
+            "matched_fields": matched_fields,
+            "missing_fields": missing_fields,
+        }
 
     # ==========================================
     # Phase 4A. Script Library + Site Adapters (pure code)

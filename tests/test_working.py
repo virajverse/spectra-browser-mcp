@@ -8,6 +8,7 @@ import asyncio
 import base64
 import sys
 import traceback
+import pytest
 from io import BytesIO
 from pathlib import Path
 
@@ -18,6 +19,30 @@ from PIL import Image  # noqa: E402
 
 from browser_qa.service import BrowserQAService  # noqa: E402
 import browser_qa.server as server  # noqa: E402
+
+
+class _DisconnectedBridge:
+    """A test bridge that cannot send commands to the user's live browser."""
+
+    def is_connected(self):
+        return False
+
+    def __getattr__(self, name):
+        def unavailable(*args, **kwargs):
+            raise ConnectionError(f"offline test bridge: {name} unavailable")
+        return unavailable
+
+
+@pytest.fixture(autouse=True)
+def isolate_live_chrome(monkeypatch):
+    original_init = BrowserQAService.__init__
+
+    def isolated_init(service, *args, **kwargs):
+        original_init(service, *args, **kwargs)
+        service.extension_bridge = _DisconnectedBridge()
+
+    monkeypatch.setattr(BrowserQAService, "__init__", isolated_init)
+    monkeypatch.setattr(server.service, "extension_bridge", _DisconnectedBridge())
 
 PASS, FAIL = [], []
 
@@ -68,7 +93,7 @@ def test_session_memory():
 def test_tabs():
     s = BrowserQAService()
     sid = "t_tabs"
-    c = s.tab_create("login", url="https://example.com/login", session_id=sid)
+    c = s.tab_create("login", url="https://login.example.test/", session_id=sid)
     assert c["success"] and c["name"] == "login"
     assert any(h["name"] == "login" for h in s.tab_list(sid))
     sw = s.tab_switch("login", sid)  # no Chrome → graceful False, never raise
@@ -103,7 +128,7 @@ def test_testcases():
 def test_timeline_and_failed():
     s = BrowserQAService()
     sid = "t_tl"
-    s.tab_create("x", url="https://example.com", session_id=sid)
+    s.tab_create("x", url="https://app.example.test/", session_id=sid)
     tl = s.action_timeline(sid)
     assert len(tl) >= 1 and tl[-1]["action_type"] == "tab_create"
     assert s.action_last(sid)["success"]
@@ -164,11 +189,29 @@ def test_scripts_adapters():
     assert s.script_library_get("b1", sid)["success"]
     assert not s.script_library_run("b1", sid)["success"]  # needs Chrome
     assert s.script_library_delete("b1", sid)["deleted"]
-    assert s.adapter_save("example.com", {"search": "input[name=q]"}, session_id=sid)["aliases_count"] == 1
-    hit = s.adapter_resolve("example.com", "search", session_id=sid)
+    assert s.adapter_save("shop.example.test", {"search": "input[name=q]"}, session_id=sid)["aliases_count"] == 1
+    hit = s.adapter_resolve("shop.example.test", "search", session_id=sid)
     assert hit["success"] and hit["selector"] == "input[name=q]" and hit["source"] == "adapter"
     ex = s.extract_by_description({"price": "price thing"}, session_id=sid)
-    assert ex["success"] and "price" in ex["data"]  # None without Chrome, but call succeeds
+    assert not ex["success"] and ex["data"]["price"] is None
+    assert ex["missing_fields"] == ["price"]
+
+
+def test_extract_by_description_reports_partial_matches(monkeypatch):
+    service = BrowserQAService()
+    outcomes = iter([
+        {"success": True, "candidates": [{"name": "$29"}]},
+        {"success": True, "candidates": []},
+    ])
+    monkeypatch.setattr(service, "find_element", lambda *args, **kwargs: next(outcomes))
+
+    result = service.extract_by_description({"price": "price", "stock": "stock"}, "offline")
+
+    assert result["success"] is True
+    assert result["partial"] is True
+    assert result["data"] == {"price": "$29", "stock": None}
+    assert result["matched_fields"] == ["price"]
+    assert result["missing_fields"] == ["stock"]
 
 
 def test_vision_modes():
@@ -184,16 +227,4 @@ def test_vision_modes():
 
 if __name__ == "__main__":
     print("Running working tests (no Chrome required)...")
-    check("tool_registry_99", test_tool_registry)
-    check("session_memory", test_session_memory)
-    check("tabs", test_tabs)
-    check("macros", test_macros)
-    check("testcases", test_testcases)
-    check("timeline_failed_retry", test_timeline_and_failed)
-    check("health_auth", test_health_auth)
-    check("visual_local", test_visual_local)
-    check("chrome_graceful", test_chrome_graceful)
-    check("scripts_adapters", test_scripts_adapters)
-    check("vision_modes", test_vision_modes)
-    print(f"\nRESULT: {len(PASS)} passed, {len(FAIL)} failed (total {len(PASS) + len(FAIL)})")
-    sys.exit(1 if FAIL else 0)
+    sys.exit(pytest.main(["-q", __file__]))

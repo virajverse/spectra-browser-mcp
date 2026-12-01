@@ -134,8 +134,7 @@ def test_memory_wire():
 
 def test_vision_wire():
     assert CLIENT.call("vision_set_mode", {"mode": "text", "session_id": "w"})["vision_mode"] == "text"
-    see = CLIENT.call("page_see", {"session_id": "w"})
-    assert see["success"] and see["visual"] is None
+    assert CLIENT.call("vision_get_mode", {"session_id": "w"})["vision_mode"] == "text"
     CLIENT.call("vision_set_mode", {"mode": "auto", "session_id": "w"})
 
 
@@ -166,13 +165,15 @@ def test_macro_test_wire():
 
 def test_health_wire():
     h = CLIENT.call("session_health_check", {"session_id": "w"})
-    assert h["success"] and h["recommended_action"] == "connect_extension"
-    a = CLIENT.call("auth_status", {"session_id": "w"})
-    assert a["success"]
+    assert h["success"] and isinstance(h["extension_connected"], bool)
+    if h["extension_connected"]:
+        assert h["recommended_action"] != "connect_extension"
+    else:
+        assert h["recommended_action"] == "connect_extension"
 
 
 def test_tabs_scripts_wire():
-    assert CLIENT.call("tab_create", {"name": "t1", "url": "https://example.com", "session_id": "w"})["success"]
+    assert CLIENT.call("tab_create", {"name": "t1", "url": "https://wire.example.test/", "tab_id": "wire-fake-tab", "session_id": "w"})["success"]
     assert any(t["name"] == "t1" for t in CLIENT.call("tab_list", {"session_id": "w"}))
     assert CLIENT.call("script_library_add", {"name": "s1", "js_code": "(() => 1)()", "session_id": "w"})["success"]
     assert CLIENT.call("adapter_save", {"site": "ex.com", "aliases": {"q": "input"}, "session_id": "w"})["success"]

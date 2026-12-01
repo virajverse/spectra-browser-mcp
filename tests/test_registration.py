@@ -159,9 +159,18 @@ def test_mock_cdp_probe(mock_cdp_server, tmp_path):
     assert meta["protocol_version"] == "1.3"
 
 
-def test_service_layer_registration_tools():
+def test_service_layer_registration_tools(monkeypatch):
     """Tests the service layer registration methods and tab management."""
     service = BrowserQAService()
+
+    class FakeConnectedBridge:
+        def is_connected(self):
+            return True
+
+        def detach_tab(self):
+            return {"detached": True}
+
+    monkeypatch.setattr(service, "extension_bridge", FakeConnectedBridge())
 
     # Start registration via service
     start_res = service.browser_register_start(display_name="Service Test Chrome", port=9333)
@@ -180,6 +189,10 @@ def test_service_layer_registration_tools():
     rev_res = service.browser_register_revoke(reg_id)
     assert rev_res["success"] is True
     assert rev_res["status"].lower() == "revoked"
+    assert rev_res["details"]["detached"] is True
+    assert service.browser_register_status(reg_id)["status"] == "revoked"
+    assert service.browser_register_list()[0]["status"] == "revoked"
+    assert service.browser_register_confirm("unknown-registration")["success"] is False
 
 
 
