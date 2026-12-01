@@ -181,6 +181,15 @@ async function handleMcpMessage(msg) {
         result = await executeCdpCommand(params?.method, params?.params, params?.tabId);
         break;
 
+      case "eval_script":
+        result = await evaluateScript(params?.script, params?.tabId);
+        break;
+
+      case "reload_extension":
+        chrome.runtime.reload();
+        result = { reloaded: true };
+        break;
+
       default:
         throw new Error(`Unknown command: ${command}`);
     }
@@ -356,18 +365,32 @@ async function reloadTab(ignoreCache = true, tabId = null) {
 
 async function captureScreenshot(tabId = null) {
   const id = tabId || attachedTabId || (await getActiveTab())?.id;
+  let err1 = null;
+  let err2 = null;
   
   // 1. Primary Attempt: chrome.tabs.captureVisibleTab
   try {
-    const dataUrl = await chrome.tabs.captureVisibleTab(null, { format: "png" });
+    let windowId = null;
+    if (id) {
+      try {
+        const tab = await chrome.tabs.get(id);
+        windowId = tab?.windowId || null;
+        if (windowId) {
+          await chrome.windows.update(windowId, { focused: true });
+        }
+        await chrome.tabs.update(id, { active: true });
+      } catch (err) {}
+    }
+    const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
     if (dataUrl && dataUrl.startsWith("data:image/")) {
       return { dataUrl };
     }
   } catch (e) {
+    err1 = e.message || String(e);
     console.warn("[SpectraBridge] captureVisibleTab failed, trying CDP fallback:", e);
   }
 
-  // 2. Resilient Fallback: CDP Page.captureScreenshot (Works even if window is unfocused or in background!)
+  // 2. Resilient Fallback: CDP Page.captureScreenshot
   try {
     const activeTabId = await ensureAttached(id);
     const result = await chrome.debugger.sendCommand({ tabId: activeTabId }, "Page.captureScreenshot", { format: "png" });
@@ -375,12 +398,32 @@ async function captureScreenshot(tabId = null) {
       return { dataUrl: `data:image/png;base64,${result.data}` };
     }
   } catch (cdpErr) {
+    err2 = cdpErr.message || String(cdpErr);
     console.error("[SpectraBridge] CDP Page.captureScreenshot failed:", cdpErr);
   }
 
-  throw new Error("Screenshot failed: Ensure Chrome has an active open tab and Spectra extension is loaded.");
+  throw new Error(`Screenshot failed: captureVisibleTab: [${err1}], CDP: [${err2}]`);
 }
 
+
+async function evaluateScript(scriptCode, tabId = null) {
+  const id = tabId || attachedTabId || (await getActiveTab())?.id;
+  if (!id) throw new Error("No tab available.");
+  const results = await chrome.scripting.executeScript({
+    target: { tabId: id },
+    world: "MAIN",
+    func: (code) => {
+      try {
+        const res = window.eval(code);
+        return { result: res, success: true };
+      } catch (e) {
+        return { error: e.message, success: false };
+      }
+    },
+    args: [scriptCode]
+  });
+  return results?.[0]?.result || null;
+}
 
 async function executeCdpCommand(method, params = {}, tabId = null) {
   const id = await ensureAttached(tabId);
@@ -417,7 +460,7 @@ function extractPageElements() {
     const refId = `@${refCount++}`;
     el.setAttribute('data-spectra-ref', refId);
 
-    let name = el.innerText?.trim() || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.value || el.name || '';
+    let name = el.innerText?.trim() || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || '';
     if (el.tagName.toLowerCase() === 'img') {
       const cleanSrc = (el.src && el.src.startsWith('http')) ? el.src : '';
       name = `${el.alt || 'Image'}|||${el.naturalWidth}x${el.naturalHeight}|||${cleanSrc}`;
@@ -450,12 +493,16 @@ function extractPageElements() {
     forms.push({ form_id: f.id || `form_${idx + 1}`, inputs });
   });
 
+  const bodyText = (document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+  const textLimit = 100000;
   return {
     url: window.location.href,
     title: document.title,
     interactive_elements: elements,
     forms: forms,
-    text: document.body.innerText?.substring(0, 2000) || ''
+    text: bodyText.substring(0, textLimit),
+    text_length: bodyText.length,
+    text_truncated: bodyText.length > textLimit
   };
 }
 

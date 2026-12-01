@@ -45,4 +45,6 @@ class PageObservation(BaseModel):
     forms: List[FormModel] = Field(default_factory=list)
     headings: List[str] = Field(default_factory=list)
     visible_text_summary: str = ""
+    visible_text_length: Optional[int] = None
+    visible_text_truncated: bool = False
     screen_diagnosis: Dict[str, Any] = Field(default_factory=dict)

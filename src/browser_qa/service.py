@@ -673,10 +673,17 @@ class BrowserQAService:
         """Extracts visible, readable text summary of active page."""
         self._require_extension()
         obs = self.extension_bridge.inspect_page(session_id)
+        from browser_qa.models.extraction import UnifiedExtractionResult
+
+        normalized = UnifiedExtractionResult.from_page_observation(obs)
+        normalized.content = normalized.content[:max_chars]
+        if len(obs.visible_text_summary) > max_chars or obs.visible_text_truncated:
+            normalized.partial = True
         return {
             "url": obs.url,
             "title": obs.title,
-            "text": obs.visible_text_summary[:max_chars]
+            "text": obs.visible_text_summary[:max_chars],
+            "extraction": normalized.model_dump(mode="json"),
         }
 
     def browser_ocr(

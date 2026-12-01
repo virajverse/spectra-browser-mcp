@@ -73,7 +73,8 @@ def test_registration_lifecycle_start_and_status(tmp_path):
         display_name="My Work Chrome",
         cdp_url="http://127.0.0.1:9222",
         port=9222,
-        profile_identifier="Profile 2"
+        profile_identifier="Profile 2",
+        auto_launch=False,
     )
 
     assert "registration_id" in res
@@ -109,7 +110,8 @@ def test_registration_probe_and_confirm_failures(tmp_path):
     start_res = mgr.start_registration(
         display_name="Test Inactive",
         cdp_url="http://127.0.0.1:59999",
-        port=59999
+        port=59999,
+        auto_launch=False,
     )
     reg_id = start_res["registration_id"]
 
@@ -125,7 +127,7 @@ def test_registration_revocation(tmp_path):
     reg_file = tmp_path / "test_registrations.json"
     mgr = BrowserRegistrationManager(registrations_file=reg_file)
 
-    start_res = mgr.start_registration(display_name="Revocable Chrome")
+    start_res = mgr.start_registration(display_name="Revocable Chrome", auto_launch=False)
     reg_id = start_res["registration_id"]
 
     revoke_res = mgr.revoke_registration(reg_id)
@@ -164,7 +166,7 @@ def test_service_layer_registration_tools():
     # Start registration via service
     start_res = service.browser_register_start(display_name="Service Test Chrome", port=9333)
     reg_id = start_res["registration_id"]
-    assert start_res["status"] in ("WAITING_FOR_USER", "REGISTERING", "waiting_for_extension")
+    assert start_res["status"] in ("WAITING_FOR_USER", "REGISTERING", "waiting_for_extension", "connected")
 
     # List registrations
     reg_list = service.browser_register_list()

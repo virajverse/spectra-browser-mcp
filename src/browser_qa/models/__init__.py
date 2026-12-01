@@ -11,6 +11,10 @@ from browser_qa.models.page import SemanticElement, FormInputModel, FormModel, P
 from browser_qa.models.action import ActionType, ActorType, SafetyLevel, ActionRecord
 from browser_qa.models.flow import ConsoleEvent, FlowEvent
 from browser_qa.models.finding import Severity, AnomalyType, Anomaly, EvidenceItem, Finding
+from browser_qa.models.extraction import (
+    EngineName, ExtractionTask, AttemptRecord, ExtractionFailure,
+    UnifiedExtractionResult,
+)
 
 __all__ = [
     "BaseEvent", "EventType",
@@ -22,4 +26,6 @@ __all__ = [
     "ActionType", "ActorType", "SafetyLevel", "ActionRecord",
     "ConsoleEvent", "FlowEvent",
     "Severity", "AnomalyType", "Anomaly", "EvidenceItem", "Finding",
+    "EngineName", "ExtractionTask", "AttemptRecord", "ExtractionFailure",
+    "UnifiedExtractionResult",
 ]

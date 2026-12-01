@@ -416,29 +416,36 @@ class ExtensionBridge:
                 ref_id=el.get("ref_id", ""),
                 role=el.get("role", "generic"),
                 name=el.get("name", ""),
-                locator=f"[data-spectra-ref='{el.get('ref_id')}']",
+                selector=f"[data-spectra-ref='{el.get('ref_id')}']",
                 tag_name=el.get("tag", "div"),
-                input_type=el.get("type") or None,
                 is_visible=True,
-                is_enabled=True,
+                is_disabled=bool(el.get("disabled", False)),
                 attributes=el.get("attributes", {}),
-                bounding_box=el.get("rect", {})
             ))
 
         forms: List[FormModel] = []
         for f in data.get("forms", []):
             forms.append(FormModel(
-                form_id=f.get("form_id", "form_1"),
+                form_ref_id=f.get("form_id", "form_1"),
                 action="",
                 method="POST",
-                inputs=f.get("inputs", [])
+                inputs=[
+                    {
+                        "ref_id": item.get("ref_id"),
+                        "name": item.get("name", ""),
+                        "input_type": item.get("type", "text"),
+                    }
+                    for item in f.get("inputs", [])
+                ],
             ))
 
         obs = PageObservation(
             session_id=session_id,
             url=data.get("url", ""),
             title=data.get("title", ""),
-            text_preview=data.get("text", "")[:1000],
+            visible_text_summary=data.get("text", ""),
+            visible_text_length=data.get("text_length", len(data.get("text", ""))),
+            visible_text_truncated=bool(data.get("text_truncated", False)),
             interactive_elements=elements,
             forms=forms,
             screen_diagnosis={

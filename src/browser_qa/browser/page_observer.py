@@ -133,10 +133,12 @@ class PageObserver:
                 });
             });
 
-            // Visible body text summary (truncated)
-            const bodyText = (document.body ? document.body.innerText : '').replace(/\\s+/g, ' ').trim().slice(0, 2000);
+            // Keep a useful page-text budget while reporting whether content was truncated.
+            const fullBodyText = (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim();
+            const textLimit = 100000;
+            const bodyText = fullBodyText.slice(0, textLimit);
 
-            return { elements, forms, headings, bodyText };
+            return { elements, forms, headings, bodyText, bodyTextLength: fullBodyText.length, bodyTextTruncated: fullBodyText.length > textLimit };
         }
         """
         raw_data = page.evaluate(js_code)
@@ -226,6 +228,8 @@ class PageObserver:
             forms=forms_list,
             headings=headings,
             visible_text_summary=body_text,
+            visible_text_length=raw_data.get("bodyTextLength", len(body_text)),
+            visible_text_truncated=bool(raw_data.get("bodyTextTruncated", False)),
             screen_diagnosis=diagnosis
         )
 

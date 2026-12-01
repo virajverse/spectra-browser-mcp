@@ -12,6 +12,7 @@ import threading
 from io import BytesIO
 from pathlib import Path
 from queue import Queue, Empty
+import pytest
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
@@ -106,6 +107,15 @@ def check(name, fn):
 
 
 CLIENT: McpClient = None  # type: ignore
+
+
+@pytest.fixture(scope="module", autouse=True)
+def mcp_wire_client():
+    """Start the stdio MCP server for pytest runs as well as direct execution."""
+    global CLIENT
+    CLIENT = McpClient()
+    yield
+    CLIENT.close()
 
 
 def test_list():

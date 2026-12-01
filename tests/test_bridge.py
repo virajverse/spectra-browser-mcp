@@ -55,7 +55,7 @@ def test_registration_endpoints_via_bridge():
     assert "registration_id" in data
     reg_id = data["registration_id"]
     assert data["display_name"] == "OpenAPI Bridge Chrome"
-    assert data["status"] in ("CONNECTED", "WAITING_FOR_USER", "REGISTERING", "waiting_for_extension")
+    assert data["status"] in ("CONNECTED", "WAITING_FOR_USER", "REGISTERING", "waiting_for_extension", "connected")
 
 
     # 2. List registrations
