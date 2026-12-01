@@ -14,6 +14,10 @@ This skill describes the registered MCP tools and their implemented behavior. Li
 
 The service includes accessibility-oriented page inspection, extension-backed Chrome control, screenshots, OCR, media helpers, and browser telemetry. It does not launch Chrome or create managed Playwright sessions. Some tools are local state helpers and do not require a connected browser.
 
+## Challenge pages and structured-data fallback
+
+If a target returns a CAPTCHA or Cloudflare verification page, inspect and report that state; do not click or automate the human-verification challenge. Check for a documented public API, export, feed, or JSON endpoint that provides the same user-requested data and filters. Use `browser_extract_url` on that endpoint when connected-Chrome extraction is useful, or hand the endpoint to InfinityScraper for HTTP extraction. Preserve query filters and bounded pagination, and distinguish API results from extraction of the challenged HTML page. For example, iNaturalist observations can be queried through its public API with taxon, quality-grade, photo, place, and page-size filters. This fallback is site-specific and does not bypass Cloudflare generally.
+
 ---
 
 ## 🧬 Dynamic Cognitive Reasoning & Combinatorial Pattern Engine
