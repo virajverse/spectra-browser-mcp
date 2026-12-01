@@ -1,14 +1,14 @@
 ---
 name: spectra-browser
 description: >-
-  Operational guide for the SpectraBrowser MCP Suite (99 registered tools).
+  Operational guide for the SpectraBrowser MCP Suite (100 registered tools).
   Existing Chrome extension control when connected, browser interaction, page inspection,
   smart chat scrolling, visual coordinate clicking, DevTools Inspect-and-Reload network lifecycle instrumentation,
   semantic vision first, pure in-memory ephemeral screenshots (0 disk bytes), high-resolution original image extraction,
   cross-MCP Supabase image hosting, autonomous continuous learning, and evidence-backed QA audit reporting.
 ---
 
-# SpectraBrowser MCP: Operational Guide (99 registered tools)
+# SpectraBrowser MCP: Operational Guide (100 registered tools)
 
 This skill describes the registered MCP tools and their implemented behavior. Live page actions use the existing Spectra Chrome extension connection (`spectra-browser-mcp` on Port 8002); connection and page state determine which operations succeed.
 
@@ -19,7 +19,7 @@ The service includes accessibility-oriented page inspection, extension-backed Ch
 ## 🧬 Dynamic Cognitive Reasoning & Combinatorial Pattern Engine
 
 > **Agent Directive**: Do **NOT** think in rigid, static scripts. Real websites have unpredictable dynamic state changes, modal overlays, bot hurdles, and responsive redesigns.
-> The **99 tools** of SpectraBrowser MCP are organized into **4 Fundamental Primitive Archetypes**. By combining these 4 seed primitives, an agent can dynamically synthesize **hundreds of custom, resilient workflow patterns** for any arbitrary browser task!
+> The 100 registered tools cover browser control, extraction, telemetry, and local session utilities. The external agent chooses when to call them; Spectra does not include an LLM planner.
 
 ```
                     ┌────────────────────────────────────────────────────────┐
@@ -168,7 +168,7 @@ Whenever an AI Agent attempts any SpectraBrowser action and the Chrome Extension
 
 ---
 
-## 🛠️ Complete 99-Tool Reference Specification (All 15 Operational Groups)
+## Complete 100-Tool Reference (17 Groups)
 
 ### Group 0: Chrome Extension Bridge (8 Tools)
 1. **`extension_status()`**: Checks if Spectra Chrome Extension is connected via WebSocket (`ws://127.0.0.1:8765/extension_ws`).
@@ -301,9 +301,12 @@ Whenever an AI Agent attempts any SpectraBrowser action and the Chrome Extension
 98. **`vision_get_mode(session_id="default")`**: Returns current visual response mode.
 99. **`page_see(session_id="default", max_items=60, include_screenshot=True)`**: Unified 'see' combining text positions, layout zones, and optional screenshot.
 
+### Group 16: Generic URL Extraction (1 Tool)
+100. **`browser_extract_url(url, fields=None, session_id="default", max_chars=100000, include_network=False)`**: Extracts via a temporary background tab in the existing Chrome, restores the previous attachment, and can read agent-supplied CSS selectors.
+
 ---
 
-## 🧪 Field-Verified Addendum — 99-Tool OpenAPI Bridge Payloads & Gotchas
+## OpenAPI Bridge Payloads & Gotchas
 
 > Bridge: `http://127.0.0.1:8002` — every tool accepts `POST /<tool_name>` with JSON body. Default: `{"session_id": "default"}`.
 

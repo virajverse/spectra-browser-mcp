@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Callable
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
+from urllib.parse import urlparse
 
 
 from browser_qa.browser.extension_bridge import ExtensionBridge
@@ -440,6 +441,147 @@ class BrowserQAService:
         except Exception as e:
             self._record_action(session_id, "navigate", url, {}, False, str(e), round((time.time() - started) * 1000, 1))
             raise
+
+    def browser_extract_url(
+        self,
+        url: str,
+        fields: Optional[Dict[str, str]] = None,
+        session_id: str = "default",
+        max_chars: int = 100_000,
+        include_network: bool = False,
+    ) -> Dict[str, Any]:
+        """Extract a URL in a temporary background tab and restore the previous Chrome tab."""
+        from browser_qa.browser.session import SessionManager
+        from browser_qa.models.extraction import AttemptRecord, EngineName, ExtractionFailure, UnifiedExtractionResult
+
+        if not self.extension_bridge.is_connected():
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(
+                    category="extension_unavailable",
+                    message="The connected Chrome extension is required for isolated-tab extraction.",
+                    retryable=True,
+                    suggested_engine=EngineName.INFINITY_HTTP,
+                ),
+            ).model_dump(mode="json")
+        if not SessionManager.get_origin(url):
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(category="invalid_url", message="Only valid HTTP and HTTPS URLs can be extracted."),
+            ).model_dump(mode="json")
+        allowed, reason = self.session_mgr.validate_navigation(session_id, url)
+        if not allowed:
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(category="navigation_blocked", message=reason),
+            ).model_dump(mode="json")
+        if not 1 <= max_chars <= 1_000_000:
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(category="invalid_limit", message="max_chars must be between 1 and 1000000."),
+            ).model_dump(mode="json")
+        fields = fields or {}
+        if len(fields) > 100 or any(len(selector) > 2000 for selector in fields.values() if isinstance(selector, str)):
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(category="invalid_fields", message="At most 100 CSS fields are accepted; each selector is limited to 2000 characters."),
+            ).model_dump(mode="json")
+        if any(not isinstance(name, str) or not name.strip() or not isinstance(selector, str) or not selector.strip() for name, selector in fields.items()):
+            return UnifiedExtractionResult(
+                url=url,
+                partial=True,
+                failure=ExtractionFailure(category="invalid_fields", message="fields must map non-empty names to CSS selectors."),
+            ).model_dump(mode="json")
+
+        result = None
+        extraction_error = None
+        cleanup_error = None
+        isolated_tab_id = None
+        original_tab_id = None
+        with self.extension_bridge.command_transaction():
+            try:
+                network_before = {
+                    str(getattr(item, "request_id", ""))
+                    for item in self.storage.list_transactions(session_id=session_id)
+                } if include_network else set()
+                status = self.extension_bridge.get_status()
+                original_tab_id = status.get("attachedTabId") or (status.get("activeTab") or {}).get("id")
+                created = self.extension_bridge.create_tab("about:blank", active=False)
+                isolated_tab_id = created.get("id")
+                if isolated_tab_id is None:
+                    raise RuntimeError("Chrome did not create an isolated tab.")
+                self.extension_bridge.attach_tab(int(isolated_tab_id))
+                nav = self.extension_bridge.navigate(url)
+                if isinstance(nav, dict) and nav.get("success") is False:
+                    raise RuntimeError(nav.get("error") or "Chrome navigation failed.")
+                try:
+                    self.extension_bridge.wait_idle(timeout_ms=8000)
+                except Exception:
+                    # Pages that keep network connections open may never become idle.
+                    pass
+                observation = self.extension_bridge.inspect_page(session_id)
+                result = UnifiedExtractionResult.from_page_observation(observation)
+                result.requested_fields = list(fields)
+                result.content = result.content[:max_chars]
+                if len(observation.visible_text_summary) > max_chars or observation.visible_text_truncated:
+                    result.partial = True
+                if fields:
+                    extracted = self.extension_bridge.extract_fields(fields)
+                    result.extracted_fields = extracted.get("data", {})
+                    result.missing_fields = list(extracted.get("missing_fields", []))
+                    if result.missing_fields:
+                        result.partial = True
+                result.attempts = [AttemptRecord(engine=EngineName.SPECTRA_CHROME, status="success" if result.content and not result.missing_fields else "partial")]
+                if result.missing_fields:
+                    result.failure = ExtractionFailure(
+                        category="fields_missing",
+                        message=f"Could not extract requested fields: {', '.join(result.missing_fields)}",
+                        retryable=True,
+                        suggested_engine=EngineName.INFINITY_HTTP,
+                    )
+                if include_network:
+                    page_host = (urlparse(result.url or url).hostname or "").lower()
+                    result.network_data = [
+                        item.model_dump(mode="json") if hasattr(item, "model_dump") else item
+                        for item in self.storage.list_transactions(session_id=session_id)
+                        if str(getattr(item, "request_id", "")) not in network_before
+                        and (urlparse(str(getattr(getattr(item, "request", None), "url", ""))).hostname or "").lower() == page_host
+                    ]
+            except Exception as exc:
+                extraction_error = str(exc)
+            finally:
+                if isolated_tab_id is not None:
+                    try:
+                        self.extension_bridge.close_tab(int(isolated_tab_id))
+                    except Exception as exc:
+                        cleanup_error = f"Could not close temporary tab: {exc}"
+                if original_tab_id is not None:
+                    try:
+                        self.extension_bridge.attach_tab(int(original_tab_id))
+                    except Exception as exc:
+                        cleanup_error = (cleanup_error + "; " if cleanup_error else "") + f"Could not restore previous tab attachment: {exc}"
+
+        if result is None:
+            result = UnifiedExtractionResult(
+                url=url,
+                requested_fields=list(fields),
+                missing_fields=list(fields),
+                partial=True,
+                failure=ExtractionFailure(category="browser_extraction_failed", message=extraction_error or "Chrome extraction failed.", retryable=True),
+            )
+            result.attempts = [AttemptRecord(engine=EngineName.SPECTRA_CHROME, status="failed", detail=extraction_error)]
+        if cleanup_error:
+            result.partial = True
+            if result.failure is None:
+                result.failure = ExtractionFailure(category="browser_cleanup_failed", message=cleanup_error, retryable=True)
+            else:
+                result.failure.message += f"; {cleanup_error}"
+        return result.model_dump(mode="json")
 
     def browser_reload(self, ignore_cache: bool = True, session_id: str = "default") -> Dict[str, Any]:
         """Reloads the active tab with DevTools Network monitoring enabled to capture complete traffic from start."""

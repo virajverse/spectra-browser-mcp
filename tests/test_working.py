@@ -1,4 +1,4 @@
-"""Working tests for Spectra Browser MCP (99 tools) — zero-dependency, no Chrome needed.
+"""Working tests for Spectra Browser MCP (100 tools) — zero-dependency, no Chrome needed.
 
 Run:  .venv/Scripts/python.exe tests/test_working.py   (or D:\\Company work\\.venv)
 Covers: tool registry, memory, tabs, macros, test-cases, timeline, visual-local,
@@ -67,13 +67,14 @@ def b64img(color="red", size=(80, 60)):
 
 def test_tool_registry():
     names = sorted(t.name for t in asyncio.run(server.mcp.list_tools()))
-    assert len(names) == 99, f"expected 99 tools, got {len(names)}"
+    assert len(names) == 100, f"expected 100 tools, got {len(names)}"
     for must in ["page_see", "vision_set_mode", "vision_get_mode", "element_fingerprint",
                  "visual_compare", "screenshot_annotate", "page_vitals", "page_a11y_audit",
                  "extract_table", "macro_run", "test_export", "tab_create", "session_memory_set",
                  "browser_click_retry", "browser_click_fallback", "script_library_run",
                  "adapter_resolve", "browser_scroll_harvest", "find_element_smart"]:
         assert must in names, f"missing tool {must}"
+    assert "browser_extract_url" in names
 
 
 def test_session_memory():

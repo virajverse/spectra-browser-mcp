@@ -158,3 +158,65 @@ def test_session_create_rejects_managed_and_invalid_targets():
     assert "headless mode is unsupported" in headless["error"]
     assert invalid["success"] is False
     assert "Invalid session configuration" in invalid["error"]
+
+
+def test_browser_extract_uses_background_tab_and_restores_previous_attachment(monkeypatch):
+    from contextlib import contextmanager
+
+    service = BrowserQAService()
+    calls = []
+
+    class FakeBridge:
+        def is_connected(self):
+            return True
+
+        @contextmanager
+        def command_transaction(self):
+            calls.append("transaction-start")
+            try:
+                yield
+            finally:
+                calls.append("transaction-end")
+
+        def get_status(self):
+            return {"attachedTabId": 41, "activeTab": {"id": 41}}
+
+        def create_tab(self, url, active=False):
+            calls.append(("create", url, active))
+            return {"id": 99}
+
+        def attach_tab(self, tab_id):
+            calls.append(("attach", tab_id))
+            return {"attached": True, "tabId": tab_id}
+
+        def navigate(self, url):
+            calls.append(("navigate", url))
+            return {"success": True, "url": url}
+
+        def wait_idle(self, timeout_ms):
+            return {"idle": True}
+
+        def inspect_page(self, session_id):
+            return PageObservation(url="https://target.example/page", title="Target", visible_text_summary="Visible extracted page")
+
+        def extract_fields(self, fields):
+            return {"data": {"title": "Target"}, "missing_fields": []}
+
+        def close_tab(self, tab_id):
+            calls.append(("close", tab_id))
+            return {"closed": True}
+
+    monkeypatch.setattr(service, "extension_bridge", FakeBridge())
+
+    payload = service.browser_extract_url(
+        "https://target.example/page",
+        fields={"title": "h1"},
+        session_id="isolated-extract",
+    )
+
+    assert payload["content"] == "Visible extracted page"
+    assert payload["extracted_fields"] == {"title": "Target"}
+    assert payload["missing_fields"] == []
+    assert ("create", "about:blank", False) in calls
+    assert calls.index(("attach", 99)) < calls.index(("navigate", "https://target.example/page"))
+    assert calls.index(("close", 99)) < calls.index(("attach", 41))

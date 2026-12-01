@@ -121,7 +121,7 @@ def mcp_wire_client():
 def test_list():
     resp = CLIENT.request("tools/list", {})
     names = sorted(t["name"] for t in resp["result"]["tools"])
-    assert len(names) == 99, len(names)
+    assert len(names) == 100, len(names)
     print(f"    (server reports {len(names)} tools over MCP wire)", flush=True)
 
 
@@ -185,7 +185,7 @@ if __name__ == "__main__":
     print("Spawning real MCP server over stdio...", flush=True)
     CLIENT = McpClient()
     try:
-        check("wire_tools_list_99", test_list)
+        check("wire_tools_list_100", test_list)
         check("wire_memory", test_memory_wire)
         check("wire_vision", test_vision_wire)
         check("wire_visual_compare", test_visual_compare_wire)

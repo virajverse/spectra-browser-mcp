@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+from contextlib import contextmanager
 import json
 import threading
 import time
@@ -43,6 +44,7 @@ class ExtensionBridge:
         self._last_heartbeat = 0.0
         self._tabs_cache: List[Dict[str, Any]] = []
         self._active_network_tx: Dict[str, Any] = {}
+        self._command_lock = threading.RLock()
 
 
 
@@ -369,6 +371,16 @@ class ExtensionBridge:
 
     def send_command_sync(self, command: str, params: Optional[Dict[str, Any]] = None, timeout: float = 25.0) -> Any:
         """Sends a command to the Chrome extension synchronously."""
+        with self._command_lock:
+            return self._send_command_sync_locked(command, params, timeout)
+
+    @contextmanager
+    def command_transaction(self):
+        """Keep a multi-command browser operation from interleaving with another tool call."""
+        with self._command_lock:
+            yield
+
+    def _send_command_sync_locked(self, command: str, params: Optional[Dict[str, Any]] = None, timeout: float = 25.0) -> Any:
         # 1. Direct WebSocket execution if extension connected to THIS process
         if self._ws is not None:
             req_id = f"cmd_{uuid.uuid4().hex[:8]}"
@@ -553,6 +565,18 @@ class ExtensionBridge:
     def list_tabs(self) -> List[Dict[str, Any]]:
         """Lists all open tabs in user's Chrome."""
         return self.send_command_sync("list_tabs", timeout=5.0)
+
+    def get_status(self) -> Dict[str, Any]:
+        return self.send_command_sync("get_status", timeout=5.0)
+
+    def create_tab(self, url: str = "about:blank", active: bool = False) -> Dict[str, Any]:
+        return self.send_command_sync("create_tab", {"url": url, "active": active}, timeout=10.0)
+
+    def close_tab(self, tab_id: int) -> Dict[str, Any]:
+        return self.send_command_sync("close_tab", {"tabId": int(tab_id)}, timeout=10.0)
+
+    def extract_fields(self, fields: Dict[str, str]) -> Dict[str, Any]:
+        return self.send_command_sync("extract_fields", {"fields": fields}, timeout=15.0)
 
     def attach_tab(self, tab_id: Optional[int] = None) -> Dict[str, Any]:
         """Attaches to a specific tab or the current active tab."""

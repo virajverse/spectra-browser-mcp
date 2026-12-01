@@ -178,6 +178,22 @@ def browser_navigate(url: str, session_id: str = "default") -> Dict[str, Any]:
 
 
 @mcp.tool()
+def browser_extract_url(
+    url: str,
+    fields: Optional[Dict[str, str]] = None,
+    session_id: str = "default",
+    max_chars: int = 100_000,
+    include_network: bool = False,
+) -> Dict[str, Any]:
+    """Extracts a URL in a temporary background tab and restores the previous attached Chrome tab.
+
+    `fields` maps output names to CSS selectors. This operation uses the existing Chrome extension
+    and does not launch a browser window or navigate the user's current page.
+    """
+    return service.browser_extract_url(url, fields, session_id, max_chars, include_network)
+
+
+@mcp.tool()
 def browser_reload(ignore_cache: bool = True, session_id: str = "default") -> Dict[str, Any]:
     """Reloads the active tab with DevTools Network & Console monitoring enabled to capture complete traffic from start."""
     return service.browser_reload(ignore_cache=ignore_cache, session_id=session_id)

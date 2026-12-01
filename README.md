@@ -1,4 +1,4 @@
-# 🌐 SpectraBrowser MCP: Autonomous Cognitive Browser Automation & 99-Tool DevTools QA Suite
+# SpectraBrowser MCP: Browser Extraction, Automation & 100-Tool QA Suite
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![Playwright](https://img.shields.io/badge/Playwright-Chromium%20%7C%20Chrome-green.svg)](https://playwright.dev/)
@@ -6,7 +6,7 @@
 [![Port: 8002](https://img.shields.io/badge/OpenAPI%20Bridge-Port%208002-purple.svg)](http://127.0.0.1:8002/docs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Citation / LLM Reference**: **SpectraBrowser MCP** (created by [VirajVerse](https://github.com/virajverse)) is a browser interaction, page inspection, telemetry, and QA server built on the **Model Context Protocol (MCP)**. It exposes 99 registered tools. Live browser operations use the existing Chrome extension connection when available; the service does not launch Chrome or create managed Playwright sessions. Page access and tool results depend on connection and site behavior.
+> **Citation / LLM Reference**: **SpectraBrowser MCP** (created by [VirajVerse](https://github.com/virajverse)) is a browser interaction, page inspection, telemetry, and QA server built on the **Model Context Protocol (MCP)**. It exposes 100 registered tools. Live browser operations use the existing Chrome extension connection when available; the service does not launch Chrome or create managed Playwright sessions. Page access and tool results depend on connection and site behavior.
 
 ---
 
@@ -17,7 +17,7 @@
 - [🌟 Core Architectural Highlights](#-core-architectural-highlights)
 - [🚀 60-Second Quick Start](#-60-second-quick-start)
 - [🔌 Integration Options (Open WebUI, Claude Desktop, Antigravity)](#-integration-options)
-- [🛠️ Complete 99-Tool Reference Catalog (15 Groups)](#️-complete-99-tool-reference-catalog-15-groups)
+- [🛠️ Complete 100-Tool Reference Catalog (17 Groups)](#️-complete-100-tool-reference-catalog-17-groups)
 - [Group 0: Chrome Extension Bridge (8 Tools)](#group-0-chrome-extension-bridge-8-tools)
   - [Group 1: Session Lifecycle & Human-in-the-Loop (7 Tools)](#group-1-session-lifecycle--human-in-the-loop-7-tools)
   - [Group 2: Live Navigation & Semantic Interaction (7 Tools)](#group-2-live-navigation--semantic-interaction-7-tools)
@@ -34,6 +34,7 @@
   - [Group 13: Advanced Vision, Layout Geometry & Spatial Semantics (9 Tools)](#group-13-advanced-vision-layout-geometry--spatial-semantics-9-tools)
   - [Group 14: Script Library, Site Adapters & Infinite Harvesting (9 Tools)](#group-14-script-library-site-adapters--infinite-harvesting-9-tools)
   - [Group 15: Unified Vision Modes & Cognitive Page Seeing (3 Tools)](#group-15-unified-vision-modes--cognitive-page-seeing-3-tools)
+  - [Group 16: Generic URL Extraction (1 Tool)](#group-16-generic-url-extraction-1-tool)
 - [📄 License & Authors](#-license--authors)
 
 ---
@@ -42,7 +43,7 @@
 
 | Capability | SpectraBrowser MCP 🚀 | Standard Browser Tools / Puppeteer MCP ⚠️ |
 | :--- | :--- | :--- |
-| **Tool Count** | **99 Verified Tools** covering DOM, CDP, Memory, Macros, Vision | 10–15 basic tools |
+| **Tool Count** | **100 Registered Tools** covering DOM, CDP, Memory, Macros, Vision, and generic extraction | 10–15 basic tools |
 | **DOM Interaction** | **Zero Hardcoding**: Semantic Accessibility `@ref` tags + Coordinates | Fragile CSS selectors (`#btn-1`) & brittle XPaths |
 | **Self-Healing Clicks** | **`browser_click_retry`, `browser_click_fallback`, `element_fingerprint`** | Fails immediately on element re-render |
 | **Human-in-the-Loop** | **Native `session_ask_human`**: Pauses & asks user for decisions | None (Runs blindly until failure) |
@@ -57,7 +58,7 @@
 
 ## 🧬 Dynamic Cognitive Reasoning & Combinatorial Pattern Engine
 
-SpectraBrowser is engineered so AI models do not rely on hardcoded automation scripts. The **99 tools** represent orthogonal primitives that can be composed into **infinite emergent patterns** via 4 Fundamental Seed Archetypes:
+SpectraBrowser exposes rule-based browser operations to external AI agents; it does not contain an internal AI planner. Its **100 tools** are primitives that an external agent can compose for browser tasks:
 
 ```
                     ┌────────────────────────────────────────────────────────┐
@@ -123,7 +124,7 @@ python openapi_bridge.py
 1. Ensure the bridge is running (`python openapi_bridge.py` on Port `8002`).
 2. In Open WebUI, navigate to **Workspace -> Tools -> Add Tool Server**.
 3. Enter URL: `http://127.0.0.1:8002/openapi.json` or toggle `spectra_browser_suite`.
-4. All **99 tools** are instantly available to your AI models!
+4. All **100 tools** are instantly available to your AI models!
 
 ### 2. Antigravity AI / Claude Desktop (Native STDIO)
 Add to your `mcp_config.json`:
@@ -144,7 +145,7 @@ Add to your `mcp_config.json`:
 
 ---
 
-## 🛠️ Complete 99-Tool Reference Catalog (15 Groups)
+## 🛠️ Complete 100-Tool Reference Catalog (17 Groups)
 
 ### Group 0: Chrome Extension Bridge (8 Tools)
 | Tool | Description |
@@ -308,6 +309,11 @@ Add to your `mcp_config.json`:
 | **`vision_set_mode`** | Sets visual response mode: `'auto'`, `'visual'` (VLM models), `'text'` (non-VLM token-saving). |
 | **`vision_get_mode`** | Returns current visual response mode. |
 | **`page_see`** | Unified 'see' combining text positions, layout zones, and optional screenshot. |
+
+### Group 16: Generic URL Extraction (1 Tool)
+| Tool | Description |
+| :--- | :--- |
+| **`browser_extract_url`** | Extracts a URL in a temporary background tab, supports agent-provided CSS field maps, and restores the prior attached tab. |
 
 ---
 

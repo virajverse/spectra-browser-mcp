@@ -121,6 +121,14 @@ async function handleMcpMessage(msg) {
         result = await listTabs();
         break;
 
+      case "create_tab":
+        result = await createTab(params?.url, params?.active);
+        break;
+
+      case "close_tab":
+        result = await closeTab(params?.tabId);
+        break;
+
       case "attach_tab":
         result = await attachToTab(params?.tabId);
         break;
@@ -143,6 +151,10 @@ async function handleMcpMessage(msg) {
 
       case "inspect_page":
         result = await inspectPage(params?.tabId);
+        break;
+
+      case "extract_fields":
+        result = await extractFields(params?.fields || {}, params?.tabId);
         break;
 
       case "click":
@@ -232,6 +244,23 @@ async function listTabs() {
     active: t.active,
     attached: t.id === attachedTabId
   }));
+}
+
+async function createTab(url = "about:blank", active = false) {
+  const tab = await chrome.tabs.create({ url: url || "about:blank", active: Boolean(active) });
+  if (!tab?.id) throw new Error("Chrome did not return an ID for the created tab.");
+  return { id: tab.id, url: tab.url || url || "about:blank", active: Boolean(tab.active) };
+}
+
+async function closeTab(tabId) {
+  const id = Number(tabId);
+  if (!Number.isInteger(id) || id < 0) throw new Error("A valid tabId is required.");
+  await chrome.tabs.remove(id);
+  if (attachedTabId === id) {
+    attachedTabId = null;
+    chrome.storage.local.remove("attachedTabId");
+  }
+  return { closed: true, tabId: id };
 }
 
 async function sendTabList() {
@@ -442,6 +471,39 @@ async function inspectPage(tabId) {
   });
 
   return results?.[0]?.result || { interactive_elements: [], forms: [], text: "" };
+}
+
+async function extractFields(fields, tabId = null) {
+  const id = tabId || attachedTabId || (await getActiveTab())?.id;
+  if (!id) throw new Error("No tab available to extract fields from.");
+  const entries = Object.entries(fields || {}).filter(([name, selector]) => name && typeof selector === "string" && selector.trim());
+  const results = await chrome.scripting.executeScript({
+    target: { tabId: id },
+    args: [entries],
+    func: (fieldEntries) => {
+      const data = {};
+      const missing = [];
+      for (const [name, selector] of fieldEntries) {
+        try {
+          const element = document.querySelector(selector);
+          if (!element) {
+            data[name] = null;
+            missing.push(name);
+            continue;
+          }
+            const candidates = [element.value, element.getAttribute("content"), element.innerText, element.textContent, element.getAttribute("href"), element.getAttribute("src")];
+            const normalized = candidates.map((value) => String(value ?? "").trim()).find(Boolean) || "";
+          data[name] = normalized || null;
+          if (!normalized) missing.push(name);
+        } catch (_) {
+          data[name] = null;
+          missing.push(name);
+        }
+      }
+      return { data, missing_fields: missing };
+    },
+  });
+  return results?.[0]?.result || { data: {}, missing_fields: Object.keys(fields || {}) };
 }
 
 function extractPageElements() {
